@@ -30,12 +30,12 @@ button,.b{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}:f
 #tip{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:90%;margin:0;background:#fff;color:#2D191E;border-radius:14px;padding:12px 18px;font-size:15px;text-align:center;box-shadow:0 6px 24px #0005;transition:opacity .4s}#tip.off{opacity:0;pointer-events:none}
 [hidden]{display:none!important}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #post{position:fixed;inset:0;z-index:5;overflow:auto;background:#F7EEE0;padding:calc(20px + env(safe-area-inset-top)) 20px 32px}
-#post[hidden],#sh[hidden]{display:none}#post .pt{margin-bottom:22px}#post .l{display:block}
+#post[hidden],#post .sv,#post.save .sh{display:none}#post.save .sv{display:block}#post.save .pt{flex-direction:column-reverse;text-align:center}#post.save .pt img{width:auto;max-width:78%;height:min(58vh,520px)}#post .pn{margin:0 0 20px}#post .pt{margin-bottom:22px}#post .l{display:block}
 html.full,html.full body{background:var(--full)}html.full main,html.full #post{visibility:hidden}.pw{max-width:440px;margin:0 auto}.pt{display:flex;gap:18px;align-items:center}.pt img{width:38%;max-width:170px;border-radius:12px;box-shadow:0 6px 18px #2d191e33;flex:none}.pt h2{margin:0 0 10px}.pt p{margin:0}
 </style></head><body>
 <main id="start"><div><h1>Que tipo de leitor você é?</h1><p>Responde 8 perguntinhas e eu te conto qual livro ler agora.</p><button class="b" id="go">Bora descobrir</button><div class="at">@annarrativas</div></div></main>
 <main id="quiz" hidden></main><main id="res" hidden></main>
-<section id="post" hidden aria-label="Postar nos Stories"><div class="pw"><div class="pt"><img id="pimg" alt="Sua imagem para os Stories"><div><h2>Tirou o print?</h2><p>Agora é só abrir os Stories e escolher a imagem na galeria.</p></div></div><a class="b" id="ig" href="instagram://story-camera">Abrir os Stories</a><button class="b b2" id="full">Ver em tela cheia de novo</button><button class="l" id="sh">Compartilhar sem print</button><button class="l" id="pb">Voltar ao resultado</button></div></section>
+<section id="post" hidden aria-label="Postar nos Stories"><div class="pw"><div class="pt"><img id="pimg" alt="Sua imagem para os Stories"><div class="sh"><h2>Escolha o Instagram</h2><p>No menu do celular, toque em <b>Instagram</b> e depois em <b>Stories</b>.</p></div><div class="sv"><h2>Segura o dedo na imagem</h2><p>Escolha salvar e depois abra os Stories.</p></div></div><p class="sh pn">O Instagram não apareceu? Toque em <b>Salvar imagem</b> e depois em Abrir os Stories.</p><a class="b" id="ig" href="instagram://story-camera">Abrir os Stories</a><button class="b b2 sh" id="sh">Abrir o menu de novo</button><button class="l" id="full">Prefiro tirar print</button><button class="l" id="pb">Voltar ao resultado</button></div></section>
 <div id="story" role="dialog" aria-modal="true" aria-label="Seu resultado em tela cheia" hidden><div id="card"></div><button id="close" aria-label="Fechar">×</button><p id="tip" role="status">Tira um print e posta nos Stories</p></div>
 <script>{
 const $=i=>document.getElementById(i);
@@ -92,18 +92,19 @@ function openStory(){const t=tipo(a),c=ART[t],s=$('story');for(const k of['bg','
  try{s.requestFullscreen?.()?.catch(()=>{})}catch(e){}}
 function tc(c){let m=document.querySelector('meta[name=theme-color]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.append(m)}m.content=c}
 function closeStory(){document.documentElement.classList.remove('full');tc('#F7EEE0');openPost();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('story').hidden=true}
-// O botão principal abre a tela cheia para o print; compartilhar o arquivo é a opção secundária.
+// O botão principal abre o menu do celular com a imagem; sem suporte, a pessoa segura a imagem para salvar. Print é a última opção.
 function canSh(){try{return !!navigator.canShare?.({files:[file(tipo(a))]})}catch(e){return false}}
-async function share(){try{await navigator.share({files:[file(tipo(a))]})}catch(e){if(e.name!=='AbortError')openStory()}}
-function openPost(){$('pimg').src=STORIES[tipo(a)];$('sh').hidden=!canSh();$('post').hidden=false;$('post').scrollTop=0}
+async function share(){openPost();if(!canSh())return;try{await navigator.share({files:[file(tipo(a))]})}catch(e){if(e.name!=='AbortError'){sv=true;openPost()}}}
+let sv=false;
+function openPost(){const t=tipo(a),m=$('pimg');m.onerror=()=>{m.onerror=null;m.src=STORIES[t]};m.src=`stories/${t}.jpg`;$('post').classList.toggle('save',!canSh()||sv);$('post').hidden=false;$('post').scrollTop=0}
 function closePost(){$('post').hidden=true;$('st')?.focus()}
 let busy=false;
 document.addEventListener('click',e=>{if(e.target.closest('#story'))return closeStory();const b=e.target.closest('button');if(!b)return;
  if(b.id==='go'){step=0;draw()}
  else if(b.id==='back'){if(busy)return;step--;draw()}
  else if(b.id==='again'){a=[];step=0;draw()}
- else if(b.id==='st'||b.id==='full')openStory();
- else if(b.id==='sh')share();
+ else if(b.id==='st'||b.id==='sh')share();
+ else if(b.id==='full')openStory();
  else if(b.id==='pb')closePost();
  else if(b.dataset.i&&!busy){busy=true;a[step]=+b.dataset.i;for(const o of $('quiz').querySelectorAll('.o'))o.classList.toggle('on',o===b);setTimeout(()=>{busy=false;step++;draw()},260)}});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('story').hidden)closeStory();else if(!$('post').hidden)closePost()});
